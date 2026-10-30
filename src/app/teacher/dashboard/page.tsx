@@ -4,12 +4,23 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { MaterialIcon } from '@/components/ui/MaterialIcon';
 import { AmbientGlow } from '@/components/layout/IslamicGeometry';
-import { getApplications, updateApplicationStatus, createStudent, deleteApplication } from '@/lib/db';
-import { Application } from '@/types';
+import {
+  getApplications,
+  updateApplicationStatus,
+  createStudent,
+  deleteApplication,
+  getStudents,
+  getAssessments,
+  getAttendance,
+} from '@/lib/db';
+import { Application, Student, AssessmentRecord, AttendanceRecord } from '@/types';
 import { formatSomaliGregorianDate } from '@/lib/date';
 
 export default function TeacherDashboardPage() {
   const [applications, setApplications] = useState<Application[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [assessments, setAssessments] = useState<AssessmentRecord[]>([]);
+  const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [filterStatus, setFilterStatus] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
@@ -19,6 +30,9 @@ export default function TeacherDashboardPage() {
 
   useEffect(() => {
     getApplications().then(setApplications).catch(() => {});
+    getStudents().then(setStudents).catch(() => {});
+    getAssessments().then(setAssessments).catch(() => {});
+    getAttendance().then(setAttendance).catch(() => {});
   }, []);
 
   // Filtered applications
@@ -32,6 +46,16 @@ export default function TeacherDashboardPage() {
   });
 
   const pendingCount = applications.filter((a) => a.status === 'pending').length;
+  const activeStudentsCount = students.filter((s) => s.status === 'active').length;
+  const totalAssessmentsCount = assessments.length;
+  const avgAssessmentScore =
+    totalAssessmentsCount > 0
+      ? Math.round(assessments.reduce((acc, curr) => acc + curr.totalScore, 0) / totalAssessmentsCount)
+      : 0;
+
+  const todayPresentCount = attendance.filter((a) => a.status === 'present').length;
+  const attendancePercentage =
+    attendance.length > 0 ? Math.round((todayPresentCount / attendance.length) * 100) : 0;
 
   const handleApprove = async (id: string) => {
     const note = approvalNotes || `La aqbalay. Lagu daray ${assignedHalaqah}.`;
@@ -169,32 +193,37 @@ export default function TeacherDashboardPage() {
 
         {/* Metric Highlights Cards (Bento 4-Stat Strip) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 animate-fade-up delay-75">
-          {/* Stat 1 */}
+          {/* Stat 1: Ardayda Firfircoon */}
           <div className="p-6 rounded-2xl bg-surface-container-lowest shadow-xs border border-surface-container flex flex-col justify-between gap-4 card-hover">
             <div className="flex items-center justify-between">
               <span className="font-label-md text-label-md text-on-surface-variant tracking-wider uppercase font-semibold">
                 Ardayda Firfircoon
               </span>
-              <div className="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-primary-container group-hover:bg-primary-container group-hover:text-secondary-fixed transition-colors">
+              <div className="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-primary-container">
                 <MaterialIcon name="groups_3" className="text-2xl" />
               </div>
             </div>
             <div className="flex items-baseline justify-between mt-2">
               <div className="flex items-baseline gap-2">
-                <span className="font-display-lg text-display-lg text-on-surface leading-none font-bold">42</span>
+                <span className="font-display-lg text-display-lg text-on-surface leading-none font-bold">
+                  {activeStudentsCount}
+                </span>
                 <span className="font-body-md text-body-md text-outline">arday</span>
               </div>
               <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container font-label-sm text-label-sm text-on-surface">
-                <MaterialIcon name="trending_up" className="text-secondary text-sm" />
-                <span>+4 bishan</span>
+                <MaterialIcon name="school" className="text-secondary text-sm" />
+                <span>{activeStudentsCount > 0 ? 'Diiwaangashan' : 'Weli ma jiraan'}</span>
               </div>
             </div>
             <div className="w-full bg-surface-container-low h-1.5 rounded-full overflow-hidden">
-              <div className="bg-primary-container h-full rounded-full transition-all duration-700 ease-out" style={{ width: '84%' }} />
+              <div
+                className="bg-primary-container h-full rounded-full transition-all duration-700 ease-out"
+                style={{ width: `${Math.min(100, activeStudentsCount * 5)}%` }}
+              />
             </div>
           </div>
 
-          {/* Stat 2 */}
+          {/* Stat 2: Codsiyada Sugaya */}
           <div className="p-6 rounded-2xl bg-surface-container-lowest shadow-xs border border-surface-container flex flex-col justify-between gap-4 card-hover">
             <div className="flex items-center justify-between">
               <span className="font-label-md text-label-md text-on-surface-variant tracking-wider uppercase font-semibold">
@@ -211,15 +240,20 @@ export default function TeacherDashboardPage() {
                 </span>
                 <span className="font-body-md text-body-md text-outline">codsi</span>
               </div>
-              {pendingCount > 0 && (
+              {pendingCount > 0 ? (
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-fixed font-label-sm text-label-sm font-bold shadow-xs">
                   <span className="w-1.5 h-1.5 rounded-full bg-secondary animate-ping" />
                   Waxay u baahan yihiin go&apos;aan
                 </span>
+              ) : (
+                <span className="text-xs text-outline">Dhammaan waa la eegay</span>
               )}
             </div>
             <div className="w-full bg-surface-container-low h-1.5 rounded-full overflow-hidden">
-              <div className="bg-secondary h-full rounded-full transition-all duration-700 ease-out" style={{ width: `${Math.min(100, pendingCount * 25)}%` }} />
+              <div
+                className="bg-secondary h-full rounded-full transition-all duration-700 ease-out"
+                style={{ width: `${Math.min(100, pendingCount * 25)}%` }}
+              />
             </div>
           </div>
 
@@ -229,26 +263,28 @@ export default function TeacherDashboardPage() {
               <span className="font-label-md text-label-md text-on-surface-variant tracking-wider uppercase font-semibold">
                 Imtixaannada La Qaaday
               </span>
-              <div className="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-secondary group-hover:bg-primary-container group-hover:text-secondary-fixed transition-colors">
+              <div className="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-secondary">
                 <MaterialIcon name="record_voice_over" className="text-2xl" />
               </div>
             </div>
             <div className="flex items-baseline justify-between mt-2">
               <div className="flex items-baseline gap-2">
-                <span className="font-display-lg text-display-lg text-on-surface leading-none font-bold">18</span>
+                <span className="font-display-lg text-display-lg text-on-surface leading-none font-bold">
+                  {totalAssessmentsCount}
+                </span>
                 <span className="font-body-md text-body-md text-outline">imtixaan</span>
               </div>
               <span className="font-label-sm text-label-sm text-secondary font-bold px-2 py-1 rounded-md bg-secondary-fixed">
-                Celcelis 93%
+                {totalAssessmentsCount > 0 ? `Celcelis ${avgAssessmentScore}%` : 'Weli ma jiraan'}
               </span>
             </div>
             <div className="flex items-center gap-1.5 text-on-surface-variant font-label-sm text-label-sm">
               <MaterialIcon name="verified" className="text-emerald-600 text-sm" />
-              <span>Dhammaan ardaydu waxay heleen Mumtaaz & Jayyid</span>
+              <span>{totalAssessmentsCount > 0 ? 'Dhibcaha imtixaannada ardayda' : 'Weli imtixaan lama diiwaangelin'}</span>
             </div>
           </div>
 
-          {/* Stat 4 */}
+          {/* Stat 4: Xaadirinta Maanta */}
           <div className="p-6 rounded-2xl bg-surface-container-lowest shadow-xs border border-surface-container flex flex-col justify-between gap-4 card-hover">
             <div className="flex items-center justify-between">
               <span className="font-label-md text-label-md text-on-surface-variant tracking-wider uppercase font-semibold">
@@ -260,15 +296,20 @@ export default function TeacherDashboardPage() {
             </div>
             <div className="flex items-center justify-between mt-2">
               <div className="flex items-baseline gap-2">
-                <span className="font-display-lg text-display-lg text-on-surface leading-none font-bold">88%</span>
+                <span className="font-display-lg text-display-lg text-on-surface leading-none font-bold">
+                  {attendance.length > 0 ? `${attendancePercentage}%` : '0%'}
+                </span>
                 <span className="font-body-md text-body-md text-outline">imaansho</span>
               </div>
               <span className="font-label-sm text-label-sm text-emerald-700 bg-emerald-50 px-2 py-1 rounded-md font-bold">
-                14 / 16 Joogay
+                {attendance.length > 0 ? `${todayPresentCount} / ${attendance.length} Joogay` : 'Weli lama bilaabin'}
               </span>
             </div>
             <div className="w-full bg-surface-container-low h-1.5 rounded-full overflow-hidden">
-              <div className="bg-emerald-600 h-full rounded-full transition-all duration-700 ease-out" style={{ width: '88%' }} />
+              <div
+                className="bg-emerald-600 h-full rounded-full transition-all duration-700 ease-out"
+                style={{ width: `${attendancePercentage}%` }}
+              />
             </div>
           </div>
         </div>
