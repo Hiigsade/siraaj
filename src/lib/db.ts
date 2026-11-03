@@ -1,4 +1,4 @@
-import { Student, Application, AttendanceRecord, AssessmentRecord } from '@/types';
+import { Student, Application, AttendanceRecord, AssessmentRecord, ShiftType } from '@/types';
 import {
   MOCK_STUDENTS,
   MOCK_APPLICATIONS,
@@ -191,6 +191,40 @@ export async function updateStudentPin(studentId: string, pin: string): Promise<
       await supabase.from('students').update({ pin }).eq('id', studentId);
     } catch (e) {
       console.warn('[db:supabase] Failed updating student pin:', e);
+    }
+  }
+
+  const localList = getLocal<Student[]>(STORAGE_KEYS.STUDENTS, MOCK_STUDENTS);
+  setLocal(
+    STORAGE_KEYS.STUDENTS,
+    localList.map((s) => (s.id === studentId ? updated : s))
+  );
+
+  return updated;
+}
+
+export async function updateStudentHalaqah(
+  studentId: string,
+  halaqahName: string,
+  shift?: ShiftType
+): Promise<Student | null> {
+  const students = await getStudents();
+  const target = students.find((s) => s.id === studentId);
+  if (!target) return null;
+
+  const updated: Student = {
+    ...target,
+    halaqahName: halaqahName.trim(),
+    ...(shift ? { shift } : {}),
+  };
+
+  if (isSupabaseConfigured() && supabase) {
+    try {
+      const dbPayload: Record<string, any> = { halaqah_name: halaqahName.trim() };
+      if (shift) dbPayload.shift = shift;
+      await supabase.from('students').update(dbPayload).eq('id', studentId);
+    } catch (e) {
+      console.warn('[db:supabase] Failed updating student halaqah:', e);
     }
   }
 

@@ -11,6 +11,8 @@ interface StudentAttendanceRow {
   fullName: string;
   phone: string;
   currentJuz: number;
+  halaqahName: string;
+  shift: ShiftType;
   status: AttendanceStatus;
   note: string;
 }
@@ -19,6 +21,7 @@ export default function AttendancePage() {
   const [selectedShift, setSelectedShift] = useState<ShiftType>('subax');
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [filterType, setFilterType] = useState<'all' | 'present' | 'absent' | 'late'>('all');
+  const [selectedHalaqah, setSelectedHalaqah] = useState('all');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Local attendance state initialized clean
@@ -32,12 +35,18 @@ export default function AttendancePage() {
           fullName: s.fullName,
           phone: s.phone,
           currentJuz: s.currentJuz,
+          halaqahName: s.halaqahName,
+          shift: s.shift,
           status: 'present',
           note: '',
         }))
       );
     }).catch(() => {});
   }, []);
+
+  const availableHalaqahs = Array.from(
+    new Set(attendanceList.map((r) => r.halaqahName).filter(Boolean))
+  );
 
   const updateStatus = (studentId: string, status: AttendanceStatus) => {
     setAttendanceList((prev) =>
@@ -58,9 +67,10 @@ export default function AttendancePage() {
   const attendanceRate = totalCount > 0 ? Math.round(((presentCount + lateCount) / totalCount) * 100) : 0;
 
   const filteredRows = attendanceList.filter((row) => {
-    if (filterType === 'present') return row.status === 'present';
-    if (filterType === 'absent') return row.status === 'absent';
-    if (filterType === 'late') return row.status === 'late';
+    if (filterType === 'present' && row.status !== 'present') return false;
+    if (filterType === 'absent' && row.status !== 'absent') return false;
+    if (filterType === 'late' && row.status !== 'late') return false;
+    if (selectedHalaqah !== 'all' && row.halaqahName !== selectedHalaqah) return false;
     return true;
   });
 
@@ -338,6 +348,21 @@ export default function AttendancePage() {
                   {lateCount}
                 </span>
               </button>
+
+              {availableHalaqahs.length > 0 && (
+                <select
+                  value={selectedHalaqah}
+                  onChange={(e) => setSelectedHalaqah(e.target.value)}
+                  className="px-3 py-1.5 rounded-xl bg-surface-container-low text-xs text-on-surface border border-surface-container font-semibold focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="all">Dhammaan Xalqadaha</option>
+                  {availableHalaqahs.map((h) => (
+                    <option key={h} value={h}>
+                      {h}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             <button
@@ -355,7 +380,7 @@ export default function AttendancePage() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-surface-container text-xs uppercase tracking-wider text-outline font-semibold">
-                  <th className="py-3 px-4">Ardayga</th>
+                  <th className="py-3 px-4">Ardayga & Xalqada</th>
                   <th className="py-3 px-4">Heerka Xifdiga</th>
                   <th className="py-3 px-4">Xaaladda Imaanshaha (Guji si aad u bedesho)</th>
                   <th className="py-3 px-4">Sababta / Qoraal</th>
@@ -373,10 +398,15 @@ export default function AttendancePage() {
                 ) : (
                   filteredRows.map((row) => (
                     <tr key={row.studentId} className="hover:bg-surface-container-low/40 transition">
-                    <td className="py-3.5 px-4">
-                      <div className="font-bold text-on-surface text-sm">{row.fullName}</div>
-                      <div className="text-xs text-outline font-mono">{row.phone}</div>
-                    </td>
+                      <td className="py-3.5 px-4">
+                        <div className="font-bold text-on-surface text-sm">{row.fullName}</div>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="text-xs text-outline font-mono">{row.phone}</span>
+                          <span className="text-[11px] px-2 py-0.2 rounded-full bg-surface-container text-primary font-medium">
+                            {row.halaqahName}
+                          </span>
+                        </div>
+                      </td>
                     <td className="py-3.5 px-4">
                       <span className="px-2.5 py-1 rounded-lg bg-surface-container text-primary font-semibold text-xs">
                         {row.currentJuz} Juz

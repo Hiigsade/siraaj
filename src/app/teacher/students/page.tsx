@@ -2,9 +2,18 @@
 
 import React, { useState, useEffect } from 'react';
 import { MaterialIcon } from '@/components/ui/MaterialIcon';
-import { getStudents, createStudent, updateStudentJuz, updateStudentPin, deleteStudent } from '@/lib/db';
+import { getStudents, createStudent, updateStudentJuz, updateStudentPin, updateStudentHalaqah, deleteStudent } from '@/lib/db';
 import { Student, ShiftType } from '@/types';
 import { normalizePhoneNumber, SUPPORTED_COUNTRY_CODES, isValidPhone } from '@/lib/phone';
+
+const DEFAULT_HALAQAHS = [
+  'Xalqada Aroorta (6:00 AM - 9:00 AM)',
+  'Xalqada Casarka (4:00 PM - 6:00 PM)',
+  'Xalqada Badr',
+  'Xalqada Uhud',
+  'Xalqada Nuur',
+  'Ardayda Gaarka ah (1-on-1)',
+];
 
 export default function TeacherStudentsPage() {
   const [students, setStudents] = useState<Student[]>([]);
@@ -24,19 +33,38 @@ export default function TeacherStudentsPage() {
   const [newJuz, setNewJuz] = useState(1);
   const [newShift, setNewShift] = useState<ShiftType>('subax');
   const [newHalaqah, setNewHalaqah] = useState('Xalqada Badr');
+  const [isCustomNewHalaqah, setIsCustomNewHalaqah] = useState(false);
+  const [customNewHalaqah, setCustomNewHalaqah] = useState('');
   const [addError, setAddError] = useState<string | null>(null);
 
-  // Quick PIN Edit in Selected Student
+  // Quick PIN & Halaqah Edit in Selected Student
   const [editingPin, setEditingPin] = useState('');
   const [isEditingPin, setIsEditingPin] = useState(false);
+  const [isEditingHalaqah, setIsEditingHalaqah] = useState(false);
+  const [editingHalaqah, setEditingHalaqah] = useState('');
+  const [editingShift, setEditingShift] = useState<ShiftType>('subax');
+  const [isCustomEditHalaqah, setIsCustomEditHalaqah] = useState(false);
+  const [customEditHalaqah, setCustomEditHalaqah] = useState('');
+
+  const [filterHalaqah, setFilterHalaqah] = useState('all');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const filtered = students.filter(
-    (s) =>
+  // Available Halaqahs dynamically gathered from registered students + defaults
+  const availableHalaqahs = Array.from(
+    new Set([
+      ...DEFAULT_HALAQAHS,
+      ...students.map((s) => s.halaqahName).filter(Boolean),
+    ])
+  );
+
+  const filtered = students.filter((s) => {
+    const matchesSearch =
       s.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       s.phone.includes(searchQuery) ||
-      s.halaqahName.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+      s.halaqahName.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesHalaqah = filterHalaqah === 'all' || s.halaqahName === filterHalaqah;
+    return matchesSearch && matchesHalaqah;
+  });
 
   const handleAddStudent = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,6 +85,15 @@ export default function TeacherStudentsPage() {
       return;
     }
 
+    const finalHalaqahName = isCustomNewHalaqah && customNewHalaqah.trim()
+      ? customNewHalaqah.trim()
+      : newHalaqah;
+
+    if (!finalHalaqahName) {
+      setAddError('Fadlan xulo ama qor magaca xalqadda.');
+      return;
+    }
+
     const normalized = normalizePhoneNumber(newRawPhone, newCountryCode);
 
     const studentData: Omit<Student, 'id'> = {
@@ -64,12 +101,12 @@ export default function TeacherStudentsPage() {
       phone: normalized,
       pin: newPin,
       avatarUrl: '/logo.jpg',
-      enrolledAt: '1446-08-24',
+      enrolledAt: new Date().toISOString().split('T')[0],
       status: 'active',
       currentJuz: Number(newJuz),
       targetJuz: 30,
       shift: newShift,
-      halaqahName: newHalaqah,
+      halaqahName: finalHalaqahName,
       teacherName: 'Macallin Siraaj',
       attendanceRate: 100,
       tajweedScore: 90,
@@ -84,8 +121,34 @@ export default function TeacherStudentsPage() {
     setNewFullName('');
     setNewRawPhone('');
     setNewPin('1234');
-    setToastMessage(`Ardayga ${saved.fullName} si guul leh ayaa loogu daray diiwaanka!`);
+    setIsCustomNewHalaqah(false);
+    setCustomNewHalaqah('');
+    setToastMessage(`Ardayga ${saved.fullName} si guul leh ayaa loogu daray xalqadda "${finalHalaqahName}"!`);
     setTimeout(() => setToastMessage(null), 4000);
+  };
+
+  const handleSaveHalaqah = async (studentId: string) => {
+    const finalHalaqah = isCustomEditHalaqah && customEditHalaqah.trim()
+      ? customEditHalaqah.trim()
+      : editingHalaqah;
+
+    if (!finalHalaqah) {
+      alert('Fadlan qor ama dooro xalqadda.');
+      return;
+    }
+
+    const updated = await updateStudentHalaqah(studentId, finalHalaqah, editingShift);
+    if (updated) {
+      setStudents((prev) => prev.map((s) => (s.id === studentId ? updated : s)));
+      if (selectedStudent && selectedStudent.id === studentId) {
+        setSelectedStudent(updated);
+      }
+    }
+    setIsEditingHalaqah(false);
+    setIsCustomEditHalaqah(false);
+    setCustomEditHalaqah('');
+    setToastMessage(`Xalqadda iyo shift-ka ardayga si guul leh ayaa loo beddelay (${finalHalaqah})!`);
+    setTimeout(() => setToastMessage(null), 3500);
   };
 
   const handleUpdateJuz = async (studentId: string, delta: number) => {
@@ -179,6 +242,23 @@ export default function TeacherStudentsPage() {
                 className="pl-9 pr-4 py-2 rounded-xl bg-surface-container-low text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container"
               />
             </div>
+
+            {/* Halaqah Filter Dropdown */}
+            <select
+              value={filterHalaqah}
+              onChange={(e) => setFilterHalaqah(e.target.value)}
+              className="px-3 py-2 rounded-xl bg-surface-container-low text-xs text-on-surface border border-surface-container font-medium focus:outline-none focus:ring-2 focus:ring-primary-container"
+            >
+              <option value="all">Dhammaan Xalqadaha ({students.length})</option>
+              {availableHalaqahs.map((h) => {
+                const count = students.filter((s) => s.halaqahName === h).length;
+                return (
+                  <option key={h} value={h}>
+                    {h} ({count})
+                  </option>
+                );
+              })}
+            </select>
 
             <button
               type="button"
@@ -274,6 +354,11 @@ export default function TeacherStudentsPage() {
                       setSelectedStudent(student);
                       setEditingPin(student.pin);
                       setIsEditingPin(false);
+                      setEditingHalaqah(student.halaqahName);
+                      setEditingShift(student.shift || 'subax');
+                      setIsEditingHalaqah(false);
+                      setIsCustomEditHalaqah(false);
+                      setCustomEditHalaqah('');
                     }}
                     className="flex-1 px-3 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-primary font-bold text-xs transition flex items-center justify-center gap-1.5"
                   >
@@ -373,13 +458,121 @@ export default function TeacherStudentsPage() {
                 )}
               </div>
 
-              <div className="flex justify-between py-1.5 border-b border-surface-container">
-                <span className="text-outline">Xalqadda Waxbarashada:</span>
-                <span className="font-bold text-primary">{selectedStudent.halaqahName}</span>
-              </div>
-              <div className="flex justify-between py-1.5 border-b border-surface-container">
-                <span className="text-outline">Shift:</span>
-                <span className="font-bold capitalize">{selectedStudent.shift}</span>
+              {/* Halaqah & Shift Management Box */}
+              <div className="p-3.5 bg-surface-container-low rounded-xl border border-surface-container flex flex-col gap-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-on-surface flex items-center gap-1.5">
+                    <MaterialIcon name="groups" className="text-secondary text-sm" />
+                    <span>Xalqadda & Shift-ka:</span>
+                  </span>
+                  {!isEditingHalaqah && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingHalaqah(selectedStudent.halaqahName);
+                        setEditingShift(selectedStudent.shift || 'subax');
+                        setIsEditingHalaqah(true);
+                      }}
+                      className="text-xs text-secondary font-bold hover:underline"
+                    >
+                      Beddel Xalqadda
+                    </button>
+                  )}
+                </div>
+
+                {isEditingHalaqah ? (
+                  <div className="space-y-2.5 pt-1">
+                    <div>
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="text-[11px] font-bold text-outline">Dooro Xalqad:</label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsCustomEditHalaqah(!isCustomEditHalaqah);
+                            if (!isCustomEditHalaqah) setCustomEditHalaqah('');
+                          }}
+                          className="text-[11px] text-primary font-bold hover:underline"
+                        >
+                          {isCustomEditHalaqah ? '← Dooro xalqadaha jira' : '+ Samee Xalqad Cusub'}
+                        </button>
+                      </div>
+
+                      {isCustomEditHalaqah ? (
+                        <input
+                          type="text"
+                          value={customEditHalaqah}
+                          onChange={(e) => setCustomEditHalaqah(e.target.value)}
+                          placeholder="Qor magaca xalqadda cusub..."
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-surface-container text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-primary"
+                        />
+                      ) : (
+                        <select
+                          value={editingHalaqah}
+                          onChange={(e) => setEditingHalaqah(e.target.value)}
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-surface-container text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-primary"
+                        >
+                          {availableHalaqahs.map((h) => (
+                            <option key={h} value={h}>
+                              {h}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="text-[11px] font-bold text-outline block mb-1">Shift-ka:</label>
+                      <select
+                        value={editingShift}
+                        onChange={(e) => setEditingShift(e.target.value as ShiftType)}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-surface-container-lowest border border-surface-container text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-primary"
+                      >
+                        <option value="subax">Aroor (6:00 AM - 9:00 AM)</option>
+                        <option value="casar">Casar (4:00 PM - 6:00 PM)</option>
+                        <option value="habeen">Habeen (8:30 PM - 10:00 PM)</option>
+                        <option value="gaar">Gaar (1-on-1)</option>
+                      </select>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleSaveHalaqah(selectedStudent.id)}
+                        className="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs"
+                      >
+                        Keydi Xalqadda
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsEditingHalaqah(false);
+                          setIsCustomEditHalaqah(false);
+                          setCustomEditHalaqah('');
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-medium"
+                      >
+                        Ka noqo
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-1 bg-surface-container-lowest p-2 rounded-lg border border-surface-container">
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-outline">Xalqadda:</span>
+                      <span className="font-bold text-primary">{selectedStudent.halaqahName}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-outline">Shift-ka:</span>
+                      <span className="font-semibold capitalize text-on-surface">
+                        {selectedStudent.shift === 'subax'
+                          ? 'Aroor (6:00 AM - 9:00 AM)'
+                          : selectedStudent.shift === 'casar'
+                          ? 'Casar (4:00 PM - 6:00 PM)'
+                          : selectedStudent.shift}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
               <div className="flex justify-between py-1.5 border-b border-surface-container">
                 <span className="text-outline">Heerka Xifdiga:</span>
@@ -496,7 +689,7 @@ export default function TeacherStudentsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-on-surface block mb-1">Shift-ka</label>
                   <select
@@ -504,25 +697,49 @@ export default function TeacherStudentsPage() {
                     onChange={(e) => setNewShift(e.target.value as ShiftType)}
                     className="w-full p-2.5 rounded-lg bg-surface-container-low text-on-surface text-xs focus:ring-2 focus:ring-primary-container focus:outline-none"
                   >
-                    <option value="subax">Subax (Fajr)</option>
-                    <option value="casar">Casar</option>
-                    <option value="habeen">Habeen</option>
-                    <option value="gaar">1-on-1 Gaar</option>
+                    <option value="subax">Aroor (6:00 AM - 9:00 AM)</option>
+                    <option value="casar">Casar (4:00 PM - 6:00 PM)</option>
+                    <option value="habeen">Habeen (8:30 PM - 10:00 PM)</option>
+                    <option value="gaar">Gaar (1-on-1)</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="font-bold text-on-surface block mb-1">Xalqadda</label>
-                  <select
-                    value={newHalaqah}
-                    onChange={(e) => setNewHalaqah(e.target.value)}
-                    className="w-full p-2.5 rounded-lg bg-surface-container-low text-on-surface text-xs focus:ring-2 focus:ring-primary-container focus:outline-none"
-                  >
-                    <option value="Xalqada Badr">Xalqada Badr</option>
-                    <option value="Xalqada Uhud">Xalqada Uhud</option>
-                    <option value="Xalqada Nuur">Xalqada Nuur</option>
-                    <option value="Ardayda Gaarka ah">Ardayda Gaarka ah</option>
-                  </select>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-on-surface">Xalqadda</label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsCustomNewHalaqah(!isCustomNewHalaqah);
+                        if (!isCustomNewHalaqah) setCustomNewHalaqah('');
+                      }}
+                      className="text-[11px] text-primary font-bold hover:underline"
+                    >
+                      {isCustomNewHalaqah ? '← Dooro liiska' : '+ Samee Xalqad Cusub'}
+                    </button>
+                  </div>
+
+                  {isCustomNewHalaqah ? (
+                    <input
+                      type="text"
+                      value={customNewHalaqah}
+                      onChange={(e) => setCustomNewHalaqah(e.target.value)}
+                      placeholder="Qor magaca xalqadda cusub..."
+                      className="w-full p-2.5 rounded-lg bg-surface-container-low text-on-surface text-xs font-semibold focus:ring-2 focus:ring-primary-container focus:outline-none"
+                    />
+                  ) : (
+                    <select
+                      value={newHalaqah}
+                      onChange={(e) => setNewHalaqah(e.target.value)}
+                      className="w-full p-2.5 rounded-lg bg-surface-container-low text-on-surface text-xs focus:ring-2 focus:ring-primary-container focus:outline-none"
+                    >
+                      {availableHalaqahs.map((h) => (
+                        <option key={h} value={h}>
+                          {h}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               </div>
 

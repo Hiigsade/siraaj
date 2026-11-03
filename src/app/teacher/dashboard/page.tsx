@@ -16,6 +16,15 @@ import {
 import { Application, Student, AssessmentRecord, AttendanceRecord } from '@/types';
 import { formatSomaliGregorianDate } from '@/lib/date';
 
+const DEFAULT_HALAQAHS = [
+  'Xalqada Aroorta (6:00 AM - 9:00 AM)',
+  'Xalqada Casarka (4:00 PM - 6:00 PM)',
+  'Xalqada Badr',
+  'Xalqada Uhud',
+  'Xalqada Nuur',
+  'Ardayda Gaarka ah (1-on-1)',
+];
+
 export default function TeacherDashboardPage() {
   const [applications, setApplications] = useState<Application[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
@@ -24,9 +33,19 @@ export default function TeacherDashboardPage() {
   const [filterStatus, setFilterStatus] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
-  const [assignedHalaqah, setAssignedHalaqah] = useState('Xalqada Badr (Aroor)');
+  const [assignedHalaqah, setAssignedHalaqah] = useState('Xalqada Aroorta (6:00 AM - 9:00 AM)');
+  const [isCustomAppHalaqah, setIsCustomAppHalaqah] = useState(false);
+  const [customAppHalaqah, setCustomAppHalaqah] = useState('');
   const [approvalNotes, setApprovalNotes] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Available halaqahs gathered from existing students + defaults
+  const availableHalaqahs = Array.from(
+    new Set([
+      ...DEFAULT_HALAQAHS,
+      ...students.map((s) => s.halaqahName).filter(Boolean),
+    ])
+  );
 
   useEffect(() => {
     getApplications().then(setApplications).catch(() => {});
@@ -58,12 +77,16 @@ export default function TeacherDashboardPage() {
     attendance.length > 0 ? Math.round((todayPresentCount / attendance.length) * 100) : 0;
 
   const handleApprove = async (id: string) => {
-    const note = approvalNotes || `La aqbalay. Lagu daray ${assignedHalaqah}.`;
+    const finalHalaqah = isCustomAppHalaqah && customAppHalaqah.trim()
+      ? customAppHalaqah.trim()
+      : assignedHalaqah;
+
+    const note = approvalNotes || `La aqbalay. Lagu daray ${finalHalaqah}.`;
     await updateApplicationStatus(id, 'approved', note);
 
     const appToApprove = applications.find((a) => a.id === id);
     if (appToApprove) {
-      await createStudent({
+      const newStudent = await createStudent({
         fullName: appToApprove.fullName,
         phone: appToApprove.phone,
         pin: appToApprove.pin,
@@ -73,7 +96,7 @@ export default function TeacherDashboardPage() {
         currentJuz: 0,
         targetJuz: 30,
         shift: appToApprove.preferredShift,
-        halaqahName: assignedHalaqah,
+        halaqahName: finalHalaqah,
         teacherName: 'Macallin Siraaj',
         attendanceRate: 100,
         tajweedScore: 90,
@@ -81,6 +104,7 @@ export default function TeacherDashboardPage() {
         retentionStreak: 1,
         notes: note,
       });
+      setStudents((prev) => [newStudent, ...prev]);
     }
 
     setApplications((prev) =>
@@ -95,7 +119,9 @@ export default function TeacherDashboardPage() {
       )
     );
     setSelectedApp(null);
-    setToastMessage('Codsiga ardayga si guul leh ayaa loo aqbalay, waxaana lagu daray diiwaanka ardayda!');
+    setIsCustomAppHalaqah(false);
+    setCustomAppHalaqah('');
+    setToastMessage(`Codsiga ardayga si guul leh ayaa loo aqbalay, waxaana lagu daray "${finalHalaqah}"!`);
     setTimeout(() => setToastMessage(null), 4000);
   };
 
@@ -546,19 +572,43 @@ export default function TeacherDashboardPage() {
               </div>
 
               <div>
-                <label className="font-bold text-xs text-on-surface block mb-1.5">
-                  U qoondee Xalqadda Waxbarashada:
-                </label>
-                <select
-                  value={assignedHalaqah}
-                  onChange={(e) => setAssignedHalaqah(e.target.value)}
-                  className="w-full bg-surface-container-low text-on-surface font-body-sm text-sm rounded-lg p-2.5 focus:ring-2 focus:ring-primary-container focus:outline-none"
-                >
-                  <option value="Xalqada Badr (Aroor 6:00 AM - 9:00 AM)">Xalqada Badr (Aroor 6:00 AM - 9:00 AM)</option>
-                  <option value="Xalqada Uhud (Casar 4:00 PM - 6:00 PM)">Xalqada Uhud (Casar 4:00 PM - 6:00 PM)</option>
-                  <option value="Xalqada Nuur (Habeen 8:30 PM)">Xalqada Nuur (Habeen 8:30 PM - 10:00 PM)</option>
-                  <option value="Ardayda Gaarka ah (1-on-1)">Cashir Gaar ah (1-on-1 Fakar)</option>
-                </select>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="font-bold text-xs text-on-surface">
+                    U qoondee Xalqadda Waxbarashada:
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCustomAppHalaqah(!isCustomAppHalaqah);
+                      if (!isCustomAppHalaqah) setCustomAppHalaqah('');
+                    }}
+                    className="text-[11px] text-primary font-bold hover:underline"
+                  >
+                    {isCustomAppHalaqah ? '← Dooro xalqadaha jira' : '+ Samee Xalqad Cusub'}
+                  </button>
+                </div>
+
+                {isCustomAppHalaqah ? (
+                  <input
+                    type="text"
+                    value={customAppHalaqah}
+                    onChange={(e) => setCustomAppHalaqah(e.target.value)}
+                    placeholder="Qor magaca xalqadda cusub..."
+                    className="w-full bg-surface-container-low text-on-surface font-body-sm text-sm rounded-lg p-2.5 focus:ring-2 focus:ring-primary-container focus:outline-none"
+                  />
+                ) : (
+                  <select
+                    value={assignedHalaqah}
+                    onChange={(e) => setAssignedHalaqah(e.target.value)}
+                    className="w-full bg-surface-container-low text-on-surface font-body-sm text-sm rounded-lg p-2.5 focus:ring-2 focus:ring-primary-container focus:outline-none"
+                  >
+                    {availableHalaqahs.map((h) => (
+                      <option key={h} value={h}>
+                        {h}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
 
               <div>
