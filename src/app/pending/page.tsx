@@ -114,7 +114,7 @@ export default function PendingApprovalPage() {
               </h1>
               <p className="font-body-md text-body-md text-on-surface-variant">
                 {state === 'pending' && 'Marka codsigaaga la aqbalo, waxaad toos u heli doontaa boggaaga waxbarashada.'}
-                {state === 'approved' && 'Xalqadaada waxaa loo doortay Xalqada Badr (Fajr). Riix badhanka hoose si aad u gasho.'}
+                {state === 'approved' && 'Codsigaaga waa la aqbalay waxaana laguu oggolaaday inaad gasho machadka. Riix badhanka hoose si aad u gasho.'}
                 {state === 'rejected' && 'Waxaa jira faahfaahin yar oo u baahan xaqiijin ka hor inta aan akoonka la howlgelin.'}
               </p>
             </div>

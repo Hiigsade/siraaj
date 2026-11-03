@@ -7,11 +7,11 @@ import { Student, ShiftType } from '@/types';
 import { normalizePhoneNumber, SUPPORTED_COUNTRY_CODES, isValidPhone } from '@/lib/phone';
 
 const DEFAULT_HALAQAHS = [
-  'Xalqada Aroorta (6:00 AM - 9:00 AM)',
-  'Xalqada Casarka (4:00 PM - 6:00 PM)',
-  'Xalqada Badr',
-  'Xalqada Uhud',
-  'Xalqada Nuur',
+  'Xalqada Maymuuna (Aroor)',
+  'Xalqada Ummu Saliim (Aroor)',
+  'Xalqada Ummu Salama (Casar)',
+  'Xalqada Xafsa (Habeen)',
+  'Xalqada Khadiija (Habeen)',
   'Ardayda Gaarka ah (1-on-1)',
 ];
 
@@ -32,7 +32,7 @@ export default function TeacherStudentsPage() {
   const [newPin, setNewPin] = useState('1234');
   const [newJuz, setNewJuz] = useState(1);
   const [newShift, setNewShift] = useState<ShiftType>('subax');
-  const [newHalaqah, setNewHalaqah] = useState('Xalqada Badr');
+  const [newHalaqah, setNewHalaqah] = useState('Xalqada Maymuuna (Aroor)');
   const [isCustomNewHalaqah, setIsCustomNewHalaqah] = useState(false);
   const [customNewHalaqah, setCustomNewHalaqah] = useState('');
   const [addError, setAddError] = useState<string | null>(null);

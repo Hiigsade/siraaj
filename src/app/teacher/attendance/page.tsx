@@ -203,7 +203,7 @@ export default function AttendancePage() {
                   }`}
                 >
                   <MaterialIcon name="wb_twilight" className="text-base text-secondary-fixed" />
-                  <span>Halaqada Aroorta (6:00 AM - 9:00 AM)</span>
+                  <span>Aroor: Maymuuna & Ummu Saliim (6:00 - 9:00 AM)</span>
                 </button>
                 <button
                   type="button"
@@ -215,7 +215,7 @@ export default function AttendancePage() {
                   }`}
                 >
                   <MaterialIcon name="wb_sunny" className="text-base text-outline" />
-                  <span>Halaqada Casarka (4:00 PM - 6:00 PM)</span>
+                  <span>Casar: Ummu Salama (4:00 - 6:00 PM)</span>
                 </button>
                 <button
                   type="button"
@@ -227,7 +227,7 @@ export default function AttendancePage() {
                   }`}
                 >
                   <MaterialIcon name="nights_stay" className="text-base text-outline" />
-                  <span>Halaqada Habeenka</span>
+                  <span>Habeen: Xafsa & Khadiija (8:30 - 10:00 PM)</span>
                 </button>
                 <button
                   type="button"

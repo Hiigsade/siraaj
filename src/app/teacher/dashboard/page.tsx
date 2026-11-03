@@ -17,11 +17,11 @@ import { Application, Student, AssessmentRecord, AttendanceRecord } from '@/type
 import { formatSomaliGregorianDate } from '@/lib/date';
 
 const DEFAULT_HALAQAHS = [
-  'Xalqada Aroorta (6:00 AM - 9:00 AM)',
-  'Xalqada Casarka (4:00 PM - 6:00 PM)',
-  'Xalqada Badr',
-  'Xalqada Uhud',
-  'Xalqada Nuur',
+  'Xalqada Maymuuna (Aroor)',
+  'Xalqada Ummu Saliim (Aroor)',
+  'Xalqada Ummu Salama (Casar)',
+  'Xalqada Xafsa (Habeen)',
+  'Xalqada Khadiija (Habeen)',
   'Ardayda Gaarka ah (1-on-1)',
 ];
 
@@ -33,7 +33,7 @@ export default function TeacherDashboardPage() {
   const [filterStatus, setFilterStatus] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
-  const [assignedHalaqah, setAssignedHalaqah] = useState('Xalqada Aroorta (6:00 AM - 9:00 AM)');
+  const [assignedHalaqah, setAssignedHalaqah] = useState('Xalqada Maymuuna (Aroor)');
   const [isCustomAppHalaqah, setIsCustomAppHalaqah] = useState(false);
   const [customAppHalaqah, setCustomAppHalaqah] = useState('');
   const [approvalNotes, setApprovalNotes] = useState('');
@@ -123,6 +123,21 @@ export default function TeacherDashboardPage() {
     setCustomAppHalaqah('');
     setToastMessage(`Codsiga ardayga si guul leh ayaa loo aqbalay, waxaana lagu daray "${finalHalaqah}"!`);
     setTimeout(() => setToastMessage(null), 4000);
+  };
+
+  const openAppModal = (app: Application) => {
+    setSelectedApp(app);
+    setIsCustomAppHalaqah(false);
+    setCustomAppHalaqah('');
+    if (app.preferredShift === 'subax') {
+      setAssignedHalaqah('Xalqada Maymuuna (Aroor)');
+    } else if (app.preferredShift === 'casar') {
+      setAssignedHalaqah('Xalqada Ummu Salama (Casar)');
+    } else if (app.preferredShift === 'habeen') {
+      setAssignedHalaqah('Xalqada Xafsa (Habeen)');
+    } else {
+      setAssignedHalaqah('Ardayda Gaarka ah (1-on-1)');
+    }
   };
 
   const handleReject = async (id: string) => {
@@ -487,7 +502,7 @@ export default function TeacherDashboardPage() {
                             <>
                               <button
                                 type="button"
-                                onClick={() => setSelectedApp(app)}
+                                onClick={() => openAppModal(app)}
                                 className="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition"
                               >
                                 Aqbal
@@ -503,7 +518,7 @@ export default function TeacherDashboardPage() {
                           ) : (
                             <button
                               type="button"
-                              onClick={() => setSelectedApp(app)}
+                              onClick={() => openAppModal(app)}
                               className="px-2.5 py-1 rounded-lg bg-surface-container text-on-surface font-semibold text-xs hover:bg-surface-container-high transition"
                             >
                               Faahfaahin
