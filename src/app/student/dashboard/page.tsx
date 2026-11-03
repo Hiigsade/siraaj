@@ -62,7 +62,7 @@ export default function StudentDashboardPage() {
                 <div className="flex items-center gap-2 bg-primary/40 px-3 py-1.5 rounded-lg backdrop-blur-xs">
                   <MaterialIcon name="alarm" className="text-secondary-fixed text-base sm:text-lg" />
                   <span>
-                    <strong className="text-on-primary">Halaqada {student.shift === 'subax' ? 'Subaxda' : student.shift === 'casar' ? 'Casarka' : 'Habeenka'}:</strong> 6:00 AM - 8:00 AM
+                    <strong className="text-on-primary">Halaqada {student.shift === 'subax' ? 'Aroorta' : student.shift === 'casar' ? 'Casarka' : 'Habeenka'}:</strong> {student.shift === 'casar' ? '4:00 PM - 6:00 PM' : student.shift === 'habeen' ? '8:30 PM - 10:00 PM' : '6:00 AM - 9:00 AM'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 bg-primary/40 px-3 py-1.5 rounded-lg backdrop-blur-xs">

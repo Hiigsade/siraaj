@@ -316,8 +316,8 @@ export default function RegisterPage() {
                   onChange={(e) => setPreferredShift(e.target.value as ShiftType)}
                   className="w-full bg-surface-container-low text-on-surface font-body-md text-body-md rounded-lg py-2.5 px-3.5 focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary-container transition-all cursor-pointer"
                 >
-                  <option value="subax">Subax (6:00 AM - 8:00 AM)</option>
-                  <option value="casar">Casar (4:30 PM - 6:00 PM)</option>
+                  <option value="subax">Aroor (6:00 AM - 9:00 AM)</option>
+                  <option value="casar">Casar (4:00 PM - 6:00 PM)</option>
                   <option value="habeen">Habeen (8:30 PM - 10:00 PM)</option>
                 </select>
               </div>

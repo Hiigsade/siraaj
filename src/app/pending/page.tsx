@@ -182,7 +182,7 @@ export default function PendingApprovalPage() {
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <MaterialIcon name="wb_twilight" className="text-secondary text-base" />
                   <span className="font-title-md text-title-md text-on-surface font-semibold">
-                    {appData?.preferredShift === 'casar' ? 'Waqtiga Casarka' : appData?.preferredShift === 'habeen' ? 'Waqtiga Habeenka' : 'Waqtiga Subaxa (Fajr)'}
+                    {appData?.preferredShift === 'casar' ? 'Waqtiga Casarka (4:00 PM - 6:00 PM)' : appData?.preferredShift === 'habeen' ? 'Waqtiga Habeenka' : 'Waqtiga Aroorta (6:00 AM - 9:00 AM)'}
                   </span>
                 </div>
               </div>

@@ -120,8 +120,8 @@ export default function StudentProfilePage() {
                   onChange={(e) => setPreferredShift(e.target.value as ShiftType)}
                   className="w-full p-2.5 rounded-xl bg-surface-container-low text-on-surface text-sm focus:ring-2 focus:ring-primary-container focus:outline-none"
                 >
-                  <option value="subax">Subax (6:00 AM - 8:00 AM)</option>
-                  <option value="casar">Casar (4:30 PM - 6:00 PM)</option>
+                  <option value="subax">Aroor (6:00 AM - 9:00 AM)</option>
+                  <option value="casar">Casar (4:00 PM - 6:00 PM)</option>
                   <option value="habeen">Habeen (8:30 PM - 10:00 PM)</option>
                   <option value="gaar">1-on-1 Gaar ah</option>
                 </select>

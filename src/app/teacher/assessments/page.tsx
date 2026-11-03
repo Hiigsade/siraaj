@@ -120,7 +120,7 @@ export default function AssessmentsPage() {
                   Xalaqada Socota
                 </div>
                 <div className="font-label-lg text-sm text-on-surface font-semibold">
-                  Xalqada Badr • 18 Arday
+                  Xalaqadaha Firfircoon • {students.length} Arday
                 </div>
               </div>
             </div>

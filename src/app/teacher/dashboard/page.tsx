@@ -24,7 +24,7 @@ export default function TeacherDashboardPage() {
   const [filterStatus, setFilterStatus] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
-  const [assignedHalaqah, setAssignedHalaqah] = useState('Xalqada Badr (Subax)');
+  const [assignedHalaqah, setAssignedHalaqah] = useState('Xalqada Badr (Aroor)');
   const [approvalNotes, setApprovalNotes] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -554,8 +554,8 @@ export default function TeacherDashboardPage() {
                   onChange={(e) => setAssignedHalaqah(e.target.value)}
                   className="w-full bg-surface-container-low text-on-surface font-body-sm text-sm rounded-lg p-2.5 focus:ring-2 focus:ring-primary-container focus:outline-none"
                 >
-                  <option value="Xalqada Badr (Subax 6:00 AM)">Xalqada Badr (Subax 6:00 AM - 8:00 AM)</option>
-                  <option value="Xalqada Uhud (Casar 4:30 PM)">Xalqada Uhud (Casar 4:30 PM - 6:00 PM)</option>
+                  <option value="Xalqada Badr (Aroor 6:00 AM - 9:00 AM)">Xalqada Badr (Aroor 6:00 AM - 9:00 AM)</option>
+                  <option value="Xalqada Uhud (Casar 4:00 PM - 6:00 PM)">Xalqada Uhud (Casar 4:00 PM - 6:00 PM)</option>
                   <option value="Xalqada Nuur (Habeen 8:30 PM)">Xalqada Nuur (Habeen 8:30 PM - 10:00 PM)</option>
                   <option value="Ardayda Gaarka ah (1-on-1)">Cashir Gaar ah (1-on-1 Fakar)</option>
                 </select>

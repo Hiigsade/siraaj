@@ -115,7 +115,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                     <MaterialIcon name="event" className="text-primary-container text-lg shrink-0 mt-0.5" />
                     <div>
                       <p className="font-semibold text-on-surface">Kalfadhiga Subaxa</p>
-                      <p className="text-xs text-on-surface-variant">Xalaqadda maanta waxay bilaabmaysaa 6:00 AM.</p>
+                      <p className="text-xs text-on-surface-variant">Xalaqadda aroorta waxay soconaysaa 6:00 AM - 9:00 AM.</p>
                     </div>
                   </div>
                 </div>

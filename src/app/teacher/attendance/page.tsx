@@ -193,7 +193,7 @@ export default function AttendancePage() {
                   }`}
                 >
                   <MaterialIcon name="wb_twilight" className="text-base text-secondary-fixed" />
-                  <span>Halaqada Subaxda (Fajr)</span>
+                  <span>Halaqada Aroorta (6:00 AM - 9:00 AM)</span>
                 </button>
                 <button
                   type="button"
@@ -205,7 +205,7 @@ export default function AttendancePage() {
                   }`}
                 >
                   <MaterialIcon name="wb_sunny" className="text-base text-outline" />
-                  <span>Halaqada Casarka</span>
+                  <span>Halaqada Casarka (4:00 PM - 6:00 PM)</span>
                 </button>
                 <button
                   type="button"
