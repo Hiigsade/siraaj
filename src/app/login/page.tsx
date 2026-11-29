@@ -210,11 +210,11 @@ export default function LoginPage() {
                     <select
                       value={countryCode}
                       onChange={(e) => setCountryCode(e.target.value)}
-                      className="bg-surface-container-low border border-surface-container text-on-surface font-semibold text-xs rounded-lg px-2 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary-container cursor-pointer shrink-0"
+                      className="bg-surface-container-low border border-surface-container text-on-surface font-semibold text-xs rounded-lg px-2 py-2.5 focus:outline-none focus:ring-2 focus:ring-primary-container cursor-pointer shrink-0 max-w-[120px] sm:max-w-[160px] truncate"
                     >
                       {SUPPORTED_COUNTRY_CODES.map((item) => (
-                        <option key={item.code} value={item.code}>
-                          {item.flag} {item.code}
+                        <option key={`${item.iso}-${item.code}`} value={item.code}>
+                          {item.flag} {item.name} ({item.code})
                         </option>
                       ))}
                     </select>

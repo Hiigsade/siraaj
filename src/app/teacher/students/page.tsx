@@ -644,11 +644,11 @@ export default function TeacherStudentsPage() {
                   <select
                     value={newCountryCode}
                     onChange={(e) => setNewCountryCode(e.target.value)}
-                    className="p-2 bg-surface-container-low border border-surface-container rounded-lg text-xs font-semibold shrink-0"
+                    className="p-2 bg-surface-container-low border border-surface-container rounded-lg text-xs font-semibold shrink-0 max-w-[120px] sm:max-w-[160px] truncate"
                   >
                     {SUPPORTED_COUNTRY_CODES.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.flag} {c.code}
+                      <option key={`${c.iso}-${c.code}`} value={c.code}>
+                        {c.flag} {c.name} ({c.code})
                       </option>
                     ))}
                   </select>
