@@ -1,4 +1,4 @@
-import { Student, Application, AttendanceRecord, AssessmentRecord, ShiftType } from '@/types';
+import { Student, Application, AttendanceRecord, AssessmentRecord, RevisionRecord, ShiftType } from '@/types';
 import {
   MOCK_STUDENTS,
   MOCK_APPLICATIONS,
@@ -13,6 +13,7 @@ const STORAGE_KEYS = {
   APPLICATIONS: 'siraaj_applications_data',
   ATTENDANCE: 'siraaj_attendance_data',
   ASSESSMENTS: 'siraaj_assessments_data',
+  REVISIONS: 'siraaj_revisions_data',
   CURRENT_STUDENT_ID: 'siraaj_current_student_id',
 };
 
@@ -508,7 +509,82 @@ export async function createAssessment(
 }
 
 // ============================================================================
-// 5. CURRENT SESSION CONTEXT
+// 5. REVISIONS API (Muraajaco)
+// ============================================================================
+export async function getRevisions(studentId?: string): Promise<RevisionRecord[]> {
+  if (isSupabaseConfigured() && supabase) {
+    try {
+      let query = supabase.from('revisions').select('*').order('created_at', { ascending: false });
+      if (studentId) query = query.eq('student_id', studentId);
+      const { data, error } = await query;
+      if (!error && data) {
+        return data.map((d) => ({
+          id: d.id,
+          studentId: d.student_id,
+          studentName: d.student_name,
+          date: d.date,
+          surahRange: d.surah_range,
+          juzNumber: d.juz_number,
+          hifzScore: Number(d.hifz_score),
+          tajweedScore: Number(d.tajweed_score),
+          voiceScore: Number(d.voice_score),
+          totalScore: Number(d.total_score),
+          grade: d.grade,
+          examiner: d.examiner,
+          feedback: d.feedback,
+        }));
+      }
+    } catch (e) {
+      console.warn('[db:supabase] Fallback to local revisions:', e);
+    }
+  }
+
+  const local = getLocal<RevisionRecord[]>(STORAGE_KEYS.REVISIONS, []);
+  if (studentId) {
+    return local.filter((r) => r.studentId === studentId);
+  }
+  return local;
+}
+
+export async function createRevision(
+  revisionData: Omit<RevisionRecord, 'id'> & { id?: string }
+): Promise<RevisionRecord> {
+  const newRevision: RevisionRecord = {
+    ...revisionData,
+    id: revisionData.id || `rev_${Date.now()}`,
+  };
+
+  if (isSupabaseConfigured() && supabase) {
+    try {
+      await supabase.from('revisions').insert({
+        id: newRevision.id,
+        student_id: newRevision.studentId,
+        student_name: newRevision.studentName,
+        date: newRevision.date,
+        surah_range: newRevision.surahRange,
+        juz_number: newRevision.juzNumber,
+        hifz_score: newRevision.hifzScore,
+        tajweed_score: newRevision.tajweedScore,
+        voice_score: newRevision.voiceScore,
+        total_score: newRevision.totalScore,
+        grade: newRevision.grade,
+        examiner: newRevision.examiner,
+        feedback: newRevision.feedback,
+      });
+      return newRevision;
+    } catch (e) {
+      console.warn('[db:supabase] Failed creating revision, saving locally:', e);
+    }
+  }
+
+  const local = getLocal<RevisionRecord[]>(STORAGE_KEYS.REVISIONS, []);
+  const updated = [newRevision, ...local];
+  setLocal(STORAGE_KEYS.REVISIONS, updated);
+  return newRevision;
+}
+
+// ============================================================================
+// 6. CURRENT SESSION CONTEXT
 // ============================================================================
 export async function getCurrentStudent(): Promise<Student | null> {
   const currentId = getLocal<string>(STORAGE_KEYS.CURRENT_STUDENT_ID, '');

@@ -72,6 +72,24 @@ CREATE TABLE IF NOT EXISTS public.assessments (
   created_at TIMESTAMPTZ DEFAULT now()
 );
 
+-- 5. Revisions Table (Muraajaco / Revision Tracking)
+CREATE TABLE IF NOT EXISTS public.revisions (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::TEXT,
+  student_id TEXT NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
+  student_name TEXT,
+  date TEXT NOT NULL,
+  surah_range TEXT NOT NULL,
+  juz_number INTEGER NOT NULL CHECK (juz_number >= 1 AND juz_number <= 30),
+  hifz_score NUMERIC(5,2) NOT NULL CHECK (hifz_score >= 0 AND hifz_score <= 50),
+  tajweed_score NUMERIC(5,2) NOT NULL CHECK (tajweed_score >= 0 AND tajweed_score <= 30),
+  voice_score NUMERIC(5,2) NOT NULL CHECK (voice_score >= 0 AND voice_score <= 20),
+  total_score NUMERIC(5,2) NOT NULL CHECK (total_score >= 0 AND total_score <= 100),
+  grade TEXT NOT NULL CHECK (grade IN ('Mumtaaz', 'Jayyid Jiddan', 'Jayyid', 'Maqbuul', 'Daciif')),
+  examiner TEXT NOT NULL,
+  feedback TEXT,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
 -- ==============================================================================
 -- Indexes for High-Performance Queries
 -- ==============================================================================
@@ -81,6 +99,7 @@ CREATE INDEX IF NOT EXISTS idx_applications_phone ON public.applications(phone);
 CREATE INDEX IF NOT EXISTS idx_applications_status ON public.applications(status);
 CREATE INDEX IF NOT EXISTS idx_attendance_student_date ON public.attendance(student_id, date);
 CREATE INDEX IF NOT EXISTS idx_assessments_student ON public.assessments(student_id);
+CREATE INDEX IF NOT EXISTS idx_revisions_student ON public.revisions(student_id);
 
 -- ==============================================================================
 -- Row Level Security (RLS) Policies
@@ -89,6 +108,7 @@ ALTER TABLE public.applications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.students ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.attendance ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.assessments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.revisions ENABLE ROW LEVEL SECURITY;
 
 -- Applications Policies
 CREATE POLICY "Allow public read access for applications" ON public.applications FOR SELECT USING (true);
@@ -113,3 +133,9 @@ CREATE POLICY "Allow public read access for assessments" ON public.assessments F
 CREATE POLICY "Allow public insert for assessments" ON public.assessments FOR INSERT WITH CHECK (true);
 CREATE POLICY "Allow public update for assessments" ON public.assessments FOR UPDATE USING (true);
 CREATE POLICY "Allow public delete for assessments" ON public.assessments FOR DELETE USING (true);
+
+-- Revisions Policies (Muraajaco)
+CREATE POLICY "Allow public read access for revisions" ON public.revisions FOR SELECT USING (true);
+CREATE POLICY "Allow public insert for revisions" ON public.revisions FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public update for revisions" ON public.revisions FOR UPDATE USING (true);
+CREATE POLICY "Allow public delete for revisions" ON public.revisions FOR DELETE USING (true);

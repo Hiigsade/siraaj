@@ -29,6 +29,7 @@ export const TeacherSidebar: React.FC<TeacherSidebarProps> = ({
     { label: 'Ardayda', path: '/teacher/students', icon: 'school' },
     { label: 'Xaadirinta', path: '/teacher/attendance', icon: 'how_to_reg' },
     { label: 'Imtixaannada & Xifdiga', path: '/teacher/assessments', icon: 'menu_book' },
+    { label: 'Muraajacada', path: '/teacher/revisions', icon: 'autorenew' },
   ];
 
   const content = (

@@ -16,6 +16,7 @@ export const StudentSidebar: React.FC<StudentSidebarProps> = ({ isOpen = false, 
   const navItems = [
     { label: 'Guudmarka', path: '/student/dashboard', icon: 'grid_view' },
     { label: 'Heerka & Natiijooyinka', path: '/student/grades', icon: 'menu_book' },
+    { label: 'Muraajacadayda', path: '/student/revisions', icon: 'autorenew' },
     { label: 'Xogta Akoonka', path: '/student/profile', icon: 'person' },
   ];
 

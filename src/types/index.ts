@@ -70,3 +70,19 @@ export interface AssessmentRecord {
   examiner: string;
   feedback: string;
 }
+
+export interface RevisionRecord {
+  id: string;
+  studentId: string;
+  studentName?: string;
+  date: string;
+  surahRange: string;
+  juzNumber: number;
+  hifzScore: number; // 0-50
+  tajweedScore: number; // 0-30
+  voiceScore: number; // 0-20
+  totalScore: number; // 0-100
+  grade: GradeLevel;
+  examiner: string;
+  feedback: string;
+}
